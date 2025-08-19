@@ -6,21 +6,29 @@ services:
     container_name: sqlserver
     environment:
       - ACCEPT_EULA=Y
-      - SA_PASSWORD=YourStrong@Passw0rd
+      - SA_PASSWORD=${SA_PASSWORD:-YourStrong@Passw0rd}
       - MSSQL_PID=Express
     ports:
-      - "1433:1433"
+      - "${SQL_PORT:-1433}:1433"
     volumes:
       - sqlserver_data:/var/opt/mssql
+      - ./backup:/var/opt/mssql/backup
+      - ./scripts:/scripts
     networks:
       - sql_network
     restart: unless-stopped
+    command: >
+      /bin/bash -c "
+      /opt/mssql/bin/sqlservr &
+      /scripts/restore-adventureworks.sh &
+      wait
+      "
 
   adminer:
     image: adminer:latest
     container_name: sql_adminer
     ports:
-      - "8080:8080"
+      - "${ADMINER_PORT:-8080}:8080"
     networks:
       - sql_network
     restart: unless-stopped
